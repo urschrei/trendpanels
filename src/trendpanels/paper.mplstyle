@@ -1,4 +1,5 @@
 # Values are measured from the 4000 x 2400 px original, read as 20 x 12 in at 200 dpi.
+# The secondary text is darker than the original (7d7165) for a contrast of 4.5:1.
 
 figure.figsize: 7, 4.5
 figure.dpi: 100
@@ -16,7 +17,7 @@ axes.titlesize: 15.5
 axes.titlecolor: 1e1a17
 axes.titlepad: 22
 axes.labelsize: 8
-axes.labelcolor: 7d7165
+axes.labelcolor: 74695e
 figure.titlesize: 35
 
 axes.spines.left: False
@@ -32,8 +33,8 @@ grid.linestyle: -
 
 xtick.labelsize: 7.3
 ytick.labelsize: 7.3
-xtick.color: 7d7165
-ytick.color: 7d7165
+xtick.color: 74695e
+ytick.color: 74695e
 xtick.major.size: 0
 ytick.major.size: 0
 xtick.minor.size: 0

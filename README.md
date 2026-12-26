@@ -98,7 +98,7 @@ A NaN weight is the same as a weight of zero.
 |---|---|
 | Paper | `#f4f0e5` |
 | Ink | `#1e1a17` |
-| Secondary text | `#7d7165` |
+| Secondary text | `#74695e` |
 | Grid | `#e5dccd`, 0.36 pt |
 | Zero line | Ink, 0.52 pt |
 | Trend line | Ink, 1.2 pt |

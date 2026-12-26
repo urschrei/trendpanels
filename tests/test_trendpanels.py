@@ -291,3 +291,20 @@ def test_no_wash_without_a_colour():
     _, ax = plt.subplots()
     tp.plot_trend(ax, [0, 1], [1, 2], above=None)
     assert all(isinstance(c, PathCollection) for c in ax.collections)
+
+
+def luminance(colour):
+    rgb = np.array(mpl.colors.to_rgb(colour))
+    linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    return linear @ [0.2126, 0.7152, 0.0722]
+
+
+@pytest.mark.parametrize("colour", [tp.INK, tp.MUTED])
+def test_text_has_the_wcag_aa_contrast(colour):
+    ratio = (luminance(tp.PAPER) + 0.05) / (luminance(colour) + 0.05)
+    assert ratio >= 4.5
+
+
+def test_style_and_helpers_use_the_same_secondary_colour():
+    for key in ("axes.labelcolor", "xtick.color", "ytick.color"):
+        assert mpl.colors.same_color(mpl.rcParams[key], tp.MUTED)

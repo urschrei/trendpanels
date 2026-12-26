@@ -20,7 +20,7 @@ from numpy.typing import ArrayLike, NDArray
 
 PAPER = "#f4f0e5"
 INK = "#1e1a17"
-MUTED = "#7d7165"
+MUTED = "#74695e"
 GRID = "#e5dccd"
 DOT = "#2b2b2b"
 CRIMSON = "#ce1530"
