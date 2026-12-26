@@ -55,6 +55,14 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 | `year_axis` | Vertical year labels |
 | `footer` | Notes and credits |
 
+## Dates and missing data
+
+`plot_trend` accepts numbers or dates for `x`, in order.
+
+The lines stop where a value is NaN or a year is absent. To find absent years, `plot_trend` compares each interval with the median interval. Set `step` to give the interval, in days for dates. Use `step=np.inf` to join all points.
+
+A NaN weight is the same as a weight of zero.
+
 ## Values
 
 | Element | Value |

@@ -4,11 +4,13 @@ Importing the package registers the bundled fonts with Matplotlib.
 """
 
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 
 import numpy as np
 from matplotlib import font_manager
 from matplotlib.axes import Axes
+from matplotlib.dates import date2num
 from matplotlib.figure import Figure
 from numpy.typing import ArrayLike, NDArray
 
@@ -39,7 +41,8 @@ def trend(
 ) -> NDArray[np.float64]:
     """Return the centred moving average of ``y``.
 
-    The window is shorter at the two ends. NaN values are ignored.
+    The window is shorter at the two ends. NaN values are ignored. A NaN weight
+    is the same as a weight of zero.
     """
     if window < 1 or window % 2 == 0:
         raise ValueError(f"window must be a positive odd number, not {window}")
@@ -47,13 +50,29 @@ def trend(
     w = np.ones_like(values) if weights is None else np.asarray(weights, dtype=float)
     if w.shape != values.shape:
         raise ValueError("weights must have the same shape as y")
-    w = np.where(np.isnan(values), 0.0, w)
+    w = np.where(np.isnan(values), 0.0, np.nan_to_num(w))
     kernel = np.ones(window)
     half = window // 2
     end = half + values.size
     total = np.convolve(np.nan_to_num(values) * w, kernel)[half:end]
     count = np.convolve(w, kernel)[half:end]
     return np.divide(total, count, out=np.full_like(total, np.nan), where=count > 0)
+
+
+def _x_values(ax: Axes, x: ArrayLike) -> NDArray[np.float64]:
+    """Return ``x`` as axis values. Dates set the date scale of the axis."""
+    ax.xaxis.update_units(x)
+    return np.asarray(ax.xaxis.convert_units(x), dtype=float)
+
+
+def _gaps(xs: NDArray[np.float64], step: float | None) -> NDArray[np.intp]:
+    """Return the index of each point that comes after one or more absent points."""
+    spacing = np.abs(np.diff(xs))
+    if spacing.size == 0:
+        return np.empty(0, dtype=np.intp)
+    if step is None:
+        step = float(np.median(spacing))
+    return np.flatnonzero(spacing >= 1.5 * step) + 1 if step > 0 else np.empty(0, int)
 
 
 def plot_trend(
@@ -64,16 +83,29 @@ def plot_trend(
     smooth: ArrayLike | None = None,
     weights: ArrayLike | None = None,
     highlight: ArrayLike | None = None,
+    step: float | None = None,
 ) -> None:
     """Draw one panel: yearly dots, the trend, and a wash where the trend is positive.
 
     ``smooth`` replaces the default three-point trend. ``weights`` sets the dot
     area and weights the default trend. ``highlight`` is a boolean mask of the
     points to show in gold.
+
+    ``x`` can contain numbers or dates, in order. The lines stop where a value is
+    NaN or a point is absent. ``step`` is the interval between points, in days for
+    dates; the default is the median interval. Use ``np.inf`` to join all points.
     """
-    xs = np.asarray(x, dtype=float)
+    xs = _x_values(ax, x)
     ys = np.asarray(y, dtype=float)
-    line = trend(ys, weights=weights) if smooth is None else np.asarray(smooth, float)
+    absent = _gaps(xs, step)
+    line_xs = np.insert(xs, absent, np.nan)
+    line_ys = np.insert(ys, absent, np.nan)
+    if smooth is None:
+        w = np.ones_like(ys) if weights is None else np.asarray(weights, dtype=float)
+        line = trend(line_ys, weights=np.insert(w, absent, 0))
+        line[np.isnan(line_ys)] = np.nan
+    else:
+        line = np.insert(np.asarray(smooth, dtype=float), absent, np.nan)
     gold = (
         np.zeros(xs.shape, dtype=bool)
         if highlight is None
@@ -82,11 +114,11 @@ def plot_trend(
     if weights is None:
         area = np.full(xs.shape, 6.0)
     else:
-        w = np.asarray(weights, dtype=float)
-        area = 2.0 + 12.0 * w / np.nanmax(w)
+        share = np.nan_to_num(np.asarray(weights, dtype=float))
+        area = 2.0 + 12.0 * share / (share.max(initial=0) or 1)
 
     ax.fill_between(
-        xs,
+        line_xs,
         line,
         0,
         where=line >= 0,
@@ -97,8 +129,8 @@ def plot_trend(
         zorder=1,
     )
     ax.axhline(0, color=INK, linewidth=RULE, zorder=2)
-    ax.plot(xs, ys, color=MUTED, alpha=0.6, linewidth=HAIRLINE, zorder=2.5)
-    ax.plot(xs, line, color=INK, linewidth=TREND, zorder=3)
+    ax.plot(line_xs, line_ys, color=MUTED, alpha=0.6, linewidth=HAIRLINE, zorder=2.5)
+    ax.plot(line_xs, line, color=INK, linewidth=TREND, zorder=3)
     ax.scatter(
         xs[~gold],
         ys[~gold],
@@ -221,7 +253,7 @@ def callout(
 def mark_below(ax: Axes, x: ArrayLike, y: ArrayLike) -> None:
     """Mark each point that is below the y-axis with an arrow and its value."""
     floor = min(ax.get_ylim())
-    for xi, yi in zip(np.asarray(x, float), np.asarray(y, float), strict=True):
+    for xi, yi in zip(_x_values(ax, x), np.asarray(y, float), strict=True):
         if yi < floor:
             ax.annotate(
                 "",
@@ -247,6 +279,12 @@ def mark_below(ax: Axes, x: ArrayLike, y: ArrayLike) -> None:
             )
 
 
-def year_axis(ax: Axes, ticks: Sequence[float]) -> None:
-    """Set year ticks with vertical labels."""
-    ax.set_xticks(ticks, [f"{t:.0f}" for t in ticks], rotation=90)
+def year_axis(ax: Axes, years: Sequence[int]) -> None:
+    """Set year ticks with vertical labels.
+
+    On a date axis, each tick is at the start of the year.
+    """
+    ticks: ArrayLike = years
+    if ax.xaxis.have_units():
+        ticks = date2num([date(year, 1, 1) for year in years])
+    ax.set_xticks(ticks, [str(year) for year in years], rotation=90)

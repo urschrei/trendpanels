@@ -1,5 +1,6 @@
 import subprocess
 import sys
+from datetime import date
 
 import matplotlib as mpl
 
@@ -9,6 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from matplotlib import font_manager
+from matplotlib.collections import PathCollection
+from matplotlib.dates import date2num
 
 import trendpanels as tp
 
@@ -74,6 +77,66 @@ def test_highlighted_points_are_gold():
     gold = ax.collections[-1]
     assert np.asarray(gold.get_offsets()).shape == (1, 2)
     assert mpl.colors.to_hex(np.asarray(gold.get_facecolor())[0]) == tp.GOLD
+
+
+def trend_line(ax):
+    return next(ln for ln in ax.lines if ln.get_linewidth() == tp.TREND)
+
+
+def test_a_nan_weight_is_a_weight_of_zero():
+    np.testing.assert_allclose(
+        tp.trend([1, 5, 3], weights=[1, np.nan, 1]),
+        tp.trend([1, 5, 3], weights=[1, 0, 1]),
+    )
+
+
+@pytest.mark.parametrize(
+    "years",
+    [
+        np.arange("2000", "2004", dtype="datetime64[Y]"),
+        [date(year, 1, 1) for year in range(2000, 2004)],
+    ],
+    ids=["datetime64", "date"],
+)
+def test_dates_give_a_date_axis(years):
+    fig, ax = plt.subplots()
+    tp.plot_trend(ax, years, [1, 2, 3, 4])
+    fig.canvas.draw()
+    assert trend_line(ax).get_xdata()[0] == date2num(date(2000, 1, 1))
+    assert any(t.get_text().startswith("2001") for t in ax.get_xticklabels())
+    tp.year_axis(ax, [2000, 2002])
+    np.testing.assert_allclose(
+        ax.get_xticks(), date2num([date(2000, 1, 1), date(2002, 1, 1)])
+    )
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["2000", "2002"]
+
+
+def test_lines_stop_at_absent_years():
+    _, ax = plt.subplots()
+    tp.plot_trend(ax, [2000, 2001, 2002, 2010, 2011], [1, 1, 1, 9, 9])
+    np.testing.assert_allclose(
+        trend_line(ax).get_ydata(), [1, 1, 1, np.nan, 9, 9], equal_nan=True
+    )
+
+
+def test_lines_stop_at_nan_values():
+    _, ax = plt.subplots()
+    tp.plot_trend(ax, [0, 1, 2, 3, 4], [1, 1, np.nan, 9, 9])
+    np.testing.assert_allclose(trend_line(ax).get_ydata(), [1, 1, np.nan, 9, 9])
+
+
+def test_an_infinite_step_joins_all_points():
+    _, ax = plt.subplots()
+    tp.plot_trend(ax, [0, 1, 2, 10], [1, 1, 1, 1], step=np.inf)
+    np.testing.assert_allclose(trend_line(ax).get_ydata(), [1, 1, 1, 1])
+
+
+def test_weights_of_zero_draw_the_smallest_dots():
+    _, ax = plt.subplots()
+    tp.plot_trend(ax, [0, 1], [1, 2], weights=[0, 0])
+    dots = ax.collections[1]
+    assert isinstance(dots, PathCollection)
+    np.testing.assert_allclose(dots.get_sizes(), 2)
 
 
 def test_mark_below_labels_only_points_off_the_scale():
