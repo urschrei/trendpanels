@@ -20,6 +20,9 @@ axes.labelsize: 8
 axes.labelcolor: 74695e
 figure.titlesize: 35
 
+# The spines are off. These values also set the outline of a colour bar.
+axes.edgecolor: 1e1a17
+axes.linewidth: 0.52
 axes.spines.left: False
 axes.spines.bottom: False
 axes.spines.top: False
@@ -50,6 +53,9 @@ patch.linewidth: 0
 
 # The original uses only the ink line. The other four hues are additions.
 axes.prop_cycle: cycler('color', ['1e1a17', 'b5473f', '1a6fae', 'a67a08', '7a5a9a'])
+
+# The package registers this colour map. It is an addition.
+image.cmap: trendpanels.crimson
 
 legend.frameon: False
 legend.fontsize: 8

@@ -31,12 +31,13 @@ def test_fonts_come_from_the_package(family):
     assert "trendpanels" in path
 
 
-def test_style_registers_the_fonts_without_an_explicit_import():
+def test_style_registers_its_resources_without_an_explicit_import():
     code = (
         "import matplotlib.pyplot as plt\n"
         "from matplotlib import font_manager\n"
         "plt.style.use('trendpanels.paper')\n"
-        f"print(font_manager.findfont({tp.DISPLAY!r}, fallback_to_default=False))"
+        f"print(font_manager.findfont({tp.DISPLAY!r}, fallback_to_default=False))\n"
+        "plt.get_cmap()"
     )
     result = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
@@ -308,3 +309,25 @@ def test_text_has_the_wcag_aa_contrast(colour):
 def test_style_and_helpers_use_the_same_secondary_colour():
     for key in ("axes.labelcolor", "xtick.color", "ytick.color"):
         assert mpl.colors.same_color(mpl.rcParams[key], tp.MUTED)
+
+
+def test_style_sets_a_registered_colour_map():
+    _, ax = plt.subplots()
+    assert ax.pcolormesh([[1, 2]]).get_cmap().name == "trendpanels.crimson"
+    assert "trendpanels.crimson_r" in mpl.colormaps
+
+
+def test_colour_map_gets_darker_and_is_different_from_the_paper():
+    colours = mpl.colormaps["trendpanels.crimson"](np.linspace(0, 1, 64))
+    light = np.array([luminance(colour[:3]) for colour in colours])
+    assert (np.diff(light) < 0).all()
+    assert light[0] < luminance(tp.GRID)
+
+
+def test_heatmap_hides_the_grid():
+    fig, ax = plt.subplots()
+    image = tp.heatmap(ax, [[1, 2], [3, 4]], vmin=0)
+    fig.canvas.draw()
+    assert image.get_clim() == (0, 4)
+    lines = ax.get_xgridlines() + ax.get_ygridlines()
+    assert not any(line.get_visible() for line in lines)

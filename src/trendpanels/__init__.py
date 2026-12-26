@@ -1,20 +1,23 @@
 """Matplotlib style and helpers after "Joy, Hope, and Despair" by Julien Migozzi.
 
-Importing the package registers the bundled fonts with Matplotlib.
+Importing the package registers the bundled fonts and the colour map with Matplotlib.
 """
 
 import math
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import font_manager
 from matplotlib.axes import Axes
+from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.dates import date2num
 from matplotlib.figure import Figure
+from matplotlib.image import AxesImage
 from matplotlib.layout_engine import ConstrainedLayoutEngine
 from numpy.typing import ArrayLike, NDArray
 
@@ -38,6 +41,26 @@ DATA = "Fira Sans Condensed"
 
 for _font in sorted((Path(__file__).parent / "fonts").glob("*.ttf")):
     font_manager.fontManager.addfont(_font)
+
+
+# The lightness decreases in equal steps, and CRIMSON is on the curve in Oklab. The
+# light end is darker than PAPER, thus the lowest values and NaN look different.
+_CRIMSON_MAP = LinearSegmentedColormap.from_list(
+    "trendpanels.crimson",
+    [
+        "#e5d0b5",
+        "#e3ac93",
+        "#df8772",
+        "#d95d54",
+        "#d02535",
+        "#ac152b",
+        "#851224",
+        "#600f1d",
+        "#3d0a16",
+    ],
+)
+for _cmap in (_CRIMSON_MAP, _CRIMSON_MAP.reversed()):
+    mpl.colormaps.register(_cmap, force=True)
 
 
 def trend(
@@ -167,6 +190,15 @@ def plot_trend(
         linewidths=RULE,
         zorder=5,
     )
+
+
+def heatmap(ax: Axes, values: ArrayLike, **kwargs: Any) -> AxesImage:
+    """Draw ``values`` with ``imshow`` and hide the grid, which would be on top.
+
+    The keyword arguments go to ``imshow``. Give the result to ``fig.colorbar``.
+    """
+    ax.grid(False)
+    return ax.imshow(np.asarray(values), **kwargs)
 
 
 def panel_title(ax: Axes, title: str, stats: str | None = None) -> None:

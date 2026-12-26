@@ -55,6 +55,10 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 
 ![One line chart with five labelled lines in black, red, blue, ochre and violet.](examples/simple.png)
 
+`uv run examples/heatmap.py` draws a heat map:
+
+![A heat map of eight labelled series by year. The colours go from sand through crimson to dark red, and three absent years show the paper.](examples/heatmap.png)
+
 ## Helpers
 
 | Function | Result |
@@ -62,6 +66,7 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 | `panels` | Figure with a grid of panels |
 | `plot_trend` | Yearly dots, trend line, and a wash above the baseline |
 | `trend` | Centred moving average, with optional weights |
+| `heatmap` | `imshow` without the grid on top |
 | `panel_title` | Capitalised title and a line of figures |
 | `headline` | Figure title and italic subtitle |
 | `label_ends` | Label at the last point of each line, in place of a legend |
@@ -91,6 +96,12 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 The lines stop where a value is NaN or a year is absent. To find absent years, `plot_trend` compares each interval with the median interval. Set `step` to give the interval, in days for dates. Use `step=np.inf` to join all points.
 
 A NaN weight is the same as a weight of zero.
+
+## Colour map
+
+The style sets `trendpanels.crimson` as the default colour map. It is sequential: the lightness decreases in equal steps from sand to dark red. The reversed version is `trendpanels.crimson_r`.
+
+Matplotlib draws the grid on top of `imshow`, and a style sheet cannot change this. Use `heatmap`, or call `ax.grid(False)`. `pcolormesh`, `contourf` and `hexbin` do not have this problem.
 
 ## Values
 
