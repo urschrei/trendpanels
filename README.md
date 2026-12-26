@@ -108,9 +108,9 @@ image = tp.heatmap(ax, differences, baseline=0, limit=20)
 fig.colorbar(image, extend="both")
 ```
 
-This uses `trendpanels.blue_crimson`: blue below the baseline, sand at the baseline and crimson above it. Equal differences have equal lightness on the two sides. `limit` is the difference that has the strongest colour, and its default is the largest difference in the data. Use the same `limit` to compare heat maps. If values are beyond the limit, `extend="both"` shows this on the colour bar.
+This uses `trendpanels.blue_crimson`: blue below the baseline, sand at the baseline and crimson above it. Equal differences have equal lightness on the two sides. `limit` is the difference that has the strongest colour; its default is the largest difference in the data. Use the same `limit` to compare heat maps. If values are beyond the limit, `extend="both"` shows this on the colour bar.
 
-Matplotlib draws the grid on top of `imshow`, and a style sheet cannot change this. Use `heatmap`, or call `ax.grid(False)`. `pcolormesh`, `contourf` and `hexbin` do not have this problem.
+Matplotlib draws the grid **on top of** `imshow`. This is a default that cannot be overridden by style sheet. Use `heatmap`, or call `ax.grid(False)`. `pcolormesh`, `contourf` and `hexbin` do not have this problem.
 
 ## Values
 

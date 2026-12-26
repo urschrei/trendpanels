@@ -61,13 +61,13 @@ def main() -> None:
     )
     tp.callout(key, "highlighted year", (7.3, 22), (11.9, 21))
     tp.callout(key, "three-year trend", (11, 9), (11.9, 12))
-    tp.callout(key, "red: the trend is above the baseline", (9.5, 3), (11.9, 2))
+    tp.callout(key, "red: trend above the baseline", (9.5, 3), (11.9, 2))
     fig.text(
         0.504, 0.871, "HOW TO READ", ha="center", fontfamily=tp.DISPLAY, fontsize=11.5
     )
 
     tp.headline(fig, "Ten simulated series", "Yearly differences from a baseline")
-    tp.footer(fig, "Simulated data.", "Style after a figure by Julien Migozzi")
+    tp.footer(fig, "Simulated data.")
     fig.savefig(Path(__file__).with_suffix(".png"))
 
 

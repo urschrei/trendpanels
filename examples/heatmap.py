@@ -23,11 +23,11 @@ def main() -> None:
 
     image = tp.heatmap(top, values, aspect="auto", extent=extent)
     fig.colorbar(image, label="Simulated index")
-    tp.panel_title(top, "Values", "simulated data, with three absent years")
+    tp.panel_title(top, "Values", "simulated data, three missing years")
 
     image = tp.heatmap(bottom, values, baseline=50, aspect="auto", extent=extent)
     fig.colorbar(image, label="Simulated index")
-    tp.panel_title(bottom, "Differences", "the same data, with a baseline of 50")
+    tp.panel_title(bottom, "Differences", "same data with a baseline of 50")
 
     for ax in (top, bottom):
         ax.set_yticks(range(len(NAMES)), NAMES)
