@@ -1,0 +1,252 @@
+"""Matplotlib style and helpers after "Joy, Hope, and Despair" by Julien Migozzi.
+
+Importing the package registers the bundled fonts with Matplotlib.
+"""
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import numpy as np
+from matplotlib import font_manager
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+from numpy.typing import ArrayLike, NDArray
+
+PAPER = "#f4f0e5"
+INK = "#1e1a17"
+MUTED = "#7d7165"
+GRID = "#e5dccd"
+DOT = "#2b2b2b"
+CRIMSON = "#ce1530"
+GOLD = "#caa228"
+
+DOT_ALPHA = 0.75
+WASH_ALPHA = 0.16
+HAIRLINE = 0.36
+RULE = 0.52
+TREND = 1.2
+
+DISPLAY = "Cinzel"
+TEXT = "EB Garamond"
+DATA = "Fira Sans Condensed"
+
+for _font in sorted((Path(__file__).parent / "fonts").glob("*.ttf")):
+    font_manager.fontManager.addfont(_font)
+
+
+def trend(
+    y: ArrayLike, window: int = 3, weights: ArrayLike | None = None
+) -> NDArray[np.float64]:
+    """Return the centred moving average of ``y``.
+
+    The window is shorter at the two ends. NaN values are ignored.
+    """
+    if window < 1 or window % 2 == 0:
+        raise ValueError(f"window must be a positive odd number, not {window}")
+    values = np.asarray(y, dtype=float)
+    w = np.ones_like(values) if weights is None else np.asarray(weights, dtype=float)
+    if w.shape != values.shape:
+        raise ValueError("weights must have the same shape as y")
+    w = np.where(np.isnan(values), 0.0, w)
+    kernel = np.ones(window)
+    half = window // 2
+    end = half + values.size
+    total = np.convolve(np.nan_to_num(values) * w, kernel)[half:end]
+    count = np.convolve(w, kernel)[half:end]
+    return np.divide(total, count, out=np.full_like(total, np.nan), where=count > 0)
+
+
+def plot_trend(
+    ax: Axes,
+    x: ArrayLike,
+    y: ArrayLike,
+    *,
+    smooth: ArrayLike | None = None,
+    weights: ArrayLike | None = None,
+    highlight: ArrayLike | None = None,
+) -> None:
+    """Draw one panel: yearly dots, the trend, and a wash where the trend is positive.
+
+    ``smooth`` replaces the default three-point trend. ``weights`` sets the dot
+    area and weights the default trend. ``highlight`` is a boolean mask of the
+    points to show in gold.
+    """
+    xs = np.asarray(x, dtype=float)
+    ys = np.asarray(y, dtype=float)
+    line = trend(ys, weights=weights) if smooth is None else np.asarray(smooth, float)
+    gold = (
+        np.zeros(xs.shape, dtype=bool)
+        if highlight is None
+        else np.asarray(highlight, dtype=bool)
+    )
+    if weights is None:
+        area = np.full(xs.shape, 6.0)
+    else:
+        w = np.asarray(weights, dtype=float)
+        area = 2.0 + 12.0 * w / np.nanmax(w)
+
+    ax.fill_between(
+        xs,
+        line,
+        0,
+        where=line >= 0,
+        interpolate=True,
+        color=CRIMSON,
+        alpha=WASH_ALPHA,
+        linewidth=0,
+        zorder=1,
+    )
+    ax.axhline(0, color=INK, linewidth=RULE, zorder=2)
+    ax.plot(xs, ys, color=MUTED, alpha=0.6, linewidth=HAIRLINE, zorder=2.5)
+    ax.plot(xs, line, color=INK, linewidth=TREND, zorder=3)
+    ax.scatter(
+        xs[~gold],
+        ys[~gold],
+        s=area[~gold],
+        color=DOT,
+        alpha=DOT_ALPHA,
+        linewidths=0,
+        zorder=4,
+    )
+    ax.scatter(
+        xs[gold],
+        ys[gold],
+        s=30,
+        facecolor=GOLD,
+        edgecolor=INK,
+        linewidths=RULE,
+        zorder=5,
+    )
+
+
+def panel_title(ax: Axes, title: str, stats: str | None = None) -> None:
+    """Set a capitalised display title, with an optional line of figures below it."""
+    ax.set_title(title.upper(), fontfamily=DISPLAY)
+    if stats is not None:
+        ax.annotate(
+            stats,
+            (0.5, 1),
+            xycoords="axes fraction",
+            xytext=(0, 7),
+            textcoords="offset points",
+            ha="center",
+            color=MUTED,
+            fontfamily=DATA,
+            fontsize=8,
+        )
+
+
+def headline(
+    fig: Figure, title: str, subtitle: str | None = None, *, size: float = 35
+) -> None:
+    """Centre a display title and an italic subtitle at the top of the figure."""
+    line = size / (fig.get_figheight() * 72)
+    fig.text(
+        0.5,
+        1 - 1.71 * line,
+        title.upper(),
+        ha="center",
+        fontfamily=DISPLAY,
+        fontsize=size,
+    )
+    if subtitle is not None:
+        fig.text(
+            0.5,
+            1 - 2.42 * line,
+            subtitle,
+            ha="center",
+            fontfamily=TEXT,
+            fontstyle="italic",
+            fontsize=size * 0.486,
+        )
+
+
+def footer(
+    fig: Figure,
+    left: str = "",
+    right: str = "",
+    *,
+    span: tuple[float, float] = (0.035, 0.974),
+) -> None:
+    """Put notes at the bottom left and credits at the bottom right of the figure.
+
+    ``span`` gives the left and right limits as fractions of the figure width.
+    """
+    y = 27 / (fig.get_figheight() * 72)
+    fig.text(span[0], y, left, color=MUTED, fontfamily=TEXT, fontsize=9.6)
+    fig.text(span[1], y, right, ha="right", color=MUTED, fontfamily=TEXT, fontsize=9.6)
+
+
+def callout(
+    ax: Axes, text: str, xy: tuple[float, float], xytext: tuple[float, float]
+) -> None:
+    """Label the data point ``xy`` with a thin leader that ends in a dot.
+
+    ``xytext`` is in data coordinates. The text goes on the far side of it.
+    """
+    left = xytext[0] < xy[0]
+    ax.plot(
+        [xytext[0], xy[0]],
+        [xytext[1], xy[1]],
+        color=MUTED,
+        linewidth=HAIRLINE,
+        clip_on=False,
+        scalex=False,
+        scaley=False,
+        zorder=6,
+    )
+    ax.plot(
+        *xy,
+        "o",
+        color=MUTED,
+        markersize=1.6,
+        clip_on=False,
+        scalex=False,
+        scaley=False,
+        zorder=6,
+    )
+    ax.annotate(
+        text,
+        xytext,
+        xytext=(-7 if left else 7, 0),
+        textcoords="offset points",
+        ha="right" if left else "left",
+        va="center",
+        fontfamily=TEXT,
+        fontsize=11.5,
+        annotation_clip=False,
+    )
+
+
+def mark_below(ax: Axes, x: ArrayLike, y: ArrayLike) -> None:
+    """Mark each point that is below the y-axis with an arrow and its value."""
+    floor = min(ax.get_ylim())
+    for xi, yi in zip(np.asarray(x, float), np.asarray(y, float), strict=True):
+        if yi < floor:
+            ax.annotate(
+                "",
+                (xi, floor),
+                xytext=(0, 15),
+                textcoords="offset points",
+                arrowprops={
+                    "arrowstyle": "-|>,head_width=0.13,head_length=0.26",
+                    "color": INK,
+                    "linewidth": RULE,
+                    "shrinkA": 0,
+                    "shrinkB": 0,
+                },
+                zorder=6,
+            )
+            ax.annotate(
+                f"{yi:.0f}",
+                (xi, floor),
+                xytext=(3, 3),
+                textcoords="offset points",
+                fontsize=7,
+                zorder=6,
+            )
+
+
+def year_axis(ax: Axes, ticks: Sequence[float]) -> None:
+    """Set year ticks with vertical labels."""
+    ax.set_xticks(ticks, [f"{t:.0f}" for t in ticks], rotation=90)

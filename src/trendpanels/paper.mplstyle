@@ -1,0 +1,56 @@
+# Values are measured from the 4000 x 2400 px original, read as 20 x 12 in at 200 dpi.
+
+figure.figsize: 7, 4.5
+figure.dpi: 100
+savefig.dpi: 200
+figure.facecolor: f4f0e5
+axes.facecolor: f4f0e5
+savefig.facecolor: f4f0e5
+
+font.family: Fira Sans Condensed
+font.size: 8
+text.color: 1e1a17
+axes.unicode_minus: False
+
+axes.titlesize: 15.5
+axes.titlecolor: 1e1a17
+axes.titlepad: 22
+axes.labelsize: 8
+axes.labelcolor: 7d7165
+figure.titlesize: 35
+
+axes.spines.left: False
+axes.spines.bottom: False
+axes.spines.top: False
+axes.spines.right: False
+
+axes.grid: True
+axes.axisbelow: True
+grid.color: e5dccd
+grid.linewidth: 0.36
+grid.linestyle: -
+
+xtick.labelsize: 7.3
+ytick.labelsize: 7.3
+xtick.color: 7d7165
+ytick.color: 7d7165
+xtick.major.size: 0
+ytick.major.size: 0
+xtick.minor.size: 0
+ytick.minor.size: 0
+xtick.major.pad: 4
+ytick.major.pad: 3
+
+lines.linewidth: 1.2
+lines.solid_capstyle: round
+lines.solid_joinstyle: round
+lines.markersize: 3
+patch.linewidth: 0
+
+# The original uses only the ink line. The other four hues are additions.
+axes.prop_cycle: cycler('color', ['1e1a17', 'b5473f', '1a6fae', 'a67a08', '7a5a9a'])
+
+legend.frameon: False
+legend.fontsize: 8
+
+pdf.fonttype: 42

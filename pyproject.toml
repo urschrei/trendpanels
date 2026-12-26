@@ -1,0 +1,24 @@
+[project]
+name = "trendpanels"
+version = "0.1.0"
+description = "A Matplotlib style for small-multiple line charts, after a figure by Julien Migozzi"
+requires-python = ">=3.12"
+license = "BlueOak-1.0.0 AND OFL-1.1"
+license-files = ["LICENSE.md", "src/trendpanels/fonts/OFL-*.txt"]
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/trendpanels"]
+
+[dependency-groups]
+dev = [
+    "pillow>=13.0.0",
+    "pytest>=9.2.0",
+]
