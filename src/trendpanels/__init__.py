@@ -317,6 +317,68 @@ def callout(
     )
 
 
+def _spread(positions: NDArray[np.float64], gap: float) -> NDArray[np.float64]:
+    """Return the nearest positions that are ``gap`` or more apart, in the same order."""
+    order = np.argsort(positions, kind="stable")
+    offsets = gap * np.arange(positions.size)
+    # Merge adjacent blocks until their means increase (isotonic regression).
+    blocks: list[tuple[float, int]] = []
+    for value in positions[order] - offsets:
+        mean, size = float(value), 1
+        while blocks and blocks[-1][0] > mean:
+            previous, count = blocks.pop()
+            mean = (previous * count + mean * size) / (count + size)
+            size += count
+        blocks.append((mean, size))
+    result = np.empty_like(positions)
+    means = [mean for mean, _ in blocks]
+    sizes = [size for _, size in blocks]
+    result[order] = np.repeat(means, sizes) + offsets
+    return result
+
+
+def label_ends(ax: Axes, *, fontsize: float = 8) -> None:
+    """Write the label of each line at its last point, in place of a legend.
+
+    Labels that would overlap move apart. Draw all lines and set the scale and
+    the title first, because the positions come from the current layout.
+    """
+    fig = ax.get_figure(root=True)
+    if fig is None:
+        raise ValueError("the axes must be part of a figure")
+    ends = []
+    for line in ax.get_lines():
+        xy = np.asarray(line.get_xydata(), dtype=float)
+        xy = xy[np.isfinite(xy).all(axis=1)]
+        if xy.size and not str(line.get_label()).startswith("_"):
+            ends.append((line, xy[-1]))
+    if not ends:
+        return
+    fig.draw_without_rendering()
+    points = 72 / fig.dpi
+    heights = ax.transData.transform([xy for _, xy in ends])[:, 1] * points
+    shifts = _spread(heights, 1.2 * fontsize) - heights
+    for (line, xy), shift in zip(ends, shifts, strict=True):
+        ax.plot(
+            *xy,
+            "o",
+            color=line.get_color(),
+            clip_on=False,
+            scalex=False,
+            scaley=False,
+            zorder=line.get_zorder(),
+        )
+        ax.annotate(
+            str(line.get_label()),
+            (xy[0], xy[1]),
+            xytext=(6, shift),
+            textcoords="offset points",
+            va="center",
+            fontsize=fontsize,
+            annotation_clip=False,
+        )
+
+
 def mark_off_scale(ax: Axes, x: ArrayLike, y: ArrayLike, *, fmt: str = ".0f") -> None:
     """Mark each point that is off the y-axis with an arrow and its value.
 

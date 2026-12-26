@@ -1,3 +1,4 @@
+import itertools
 import subprocess
 import sys
 from datetime import date
@@ -12,6 +13,7 @@ import pytest
 from matplotlib import font_manager
 from matplotlib.collections import PathCollection
 from matplotlib.dates import date2num
+from matplotlib.text import Annotation
 
 import trendpanels as tp
 
@@ -140,7 +142,7 @@ def test_weights_of_zero_draw_the_smallest_dots():
 
 
 def value_labels(ax):
-    return [t for t in ax.texts if t.get_text()]
+    return [t for t in ax.texts if isinstance(t, Annotation) and t.get_text()]
 
 
 def test_mark_off_scale_labels_only_points_off_the_scale():
@@ -196,3 +198,52 @@ def test_headline_and_footer_do_not_touch_the_panels(figsize, subtitle):
         box = text.get_window_extent()
         assert fig.bbox.y0 <= box.y0 and box.y1 <= fig.bbox.y1
         assert not any(box.overlaps(panel) for panel in panels)
+
+
+def test_label_ends_labels_the_last_finite_point_of_each_named_line():
+    _, ax = plt.subplots()
+    ax.plot([0, 1, 2], [1, 2, np.nan], label="Short")
+    ax.plot([0, 1, 2], [5, 6, 7], label="Long")
+    ax.plot([0, 1, 2], [9, 9, 9])
+    tp.label_ends(ax)
+    assert [(t.get_text(), *t.xy) for t in value_labels(ax)] == [
+        ("Short", 1, 2),
+        ("Long", 2, 7),
+    ]
+
+
+@pytest.mark.parametrize("inverted", [False, True])
+def test_label_ends_separates_labels_and_keeps_their_order(inverted):
+    fig, ax = plt.subplots(layout="constrained")
+    values = [5, 5.01, 4.99, 5, 0, 10]
+    for value in values:
+        ax.plot([0, 1], [0, value], label=str(value))
+    if inverted:
+        ax.invert_yaxis()
+    tp.panel_title(ax, "Title", "figures")
+    tp.label_ends(ax)
+    fig.canvas.draw()
+    boxes = [t.get_window_extent() for t in ax.texts if t.get_text() != "figures"]
+    assert len(boxes) == len(values)
+    order = sorted(range(len(values)), key=lambda i: boxes[i].y0)
+    for low, high in itertools.pairwise(order):
+        assert boxes[low].y1 <= boxes[high].y0 + 0.01
+    ranked = [values[i] for i in order]
+    assert ranked == sorted(values, reverse=inverted)
+
+
+def test_label_ends_does_not_change_the_colour_cycle_or_the_limits():
+    _, ax = plt.subplots()
+    ax.plot([0, 1], [0, 1], label="A")
+    limits = ax.axis()
+    tp.label_ends(ax)
+    assert ax.axis() == limits
+    (line,) = ax.plot([0, 1], [1, 0])
+    assert mpl.colors.same_color(line.get_color(), "#b5473f")
+
+
+def test_label_ends_without_named_lines_does_nothing():
+    _, ax = plt.subplots()
+    ax.plot([0, 1], [0, 1])
+    tp.label_ends(ax)
+    assert not ax.texts

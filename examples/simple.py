@@ -15,13 +15,10 @@ def main() -> None:
     x = np.arange(2000, 2027)
     for i, name in enumerate(["Ink", "Rose", "Blue", "Ochre", "Violet"]):
         y = 10 * (4 - i) + np.cumsum(rng.normal(0, 1.2, x.size))
-        (line,) = ax.plot(x, y)
-        ax.plot(x[-1], y[-1], "o", color=line.get_color())
-        ax.annotate(
-            name, (x[-1], y[-1]), (6, 0), textcoords="offset points", va="center"
-        )
+        ax.plot(x, y, label=name)
     ax.set_ylabel("Simulated index")
     tp.panel_title(ax, "Five series", "simulated data")
+    tp.label_ends(ax)
     fig.savefig(Path(__file__).with_suffix(".png"))
 
 

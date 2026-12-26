@@ -64,6 +64,7 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 | `trend` | Centred moving average, with optional weights |
 | `panel_title` | Capitalised title and a line of figures |
 | `headline` | Figure title and italic subtitle |
+| `label_ends` | Label at the last point of each line, in place of a legend |
 | `callout` | Label with a leader line |
 | `mark_off_scale` | Arrow and value for points above or below the y-axis |
 | `year_axis` | Vertical year labels |
