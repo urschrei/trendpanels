@@ -55,9 +55,9 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 
 ![One line chart with five labelled lines in black, red, blue, ochre and violet.](examples/simple.png)
 
-`uv run examples/heatmap.py` draws a heat map:
+`uv run examples/heatmap.py` draws two heat maps of the same data:
 
-![A heat map of eight labelled series by year. The colours go from sand through crimson to dark red, and three absent years show the paper.](examples/heatmap.png)
+![Two heat maps of eight labelled series by year. The first goes from sand to dark red. The second is blue below a baseline and crimson above it. Three absent years show the paper.](examples/heatmap.png)
 
 ## Helpers
 
@@ -66,7 +66,7 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 | `panels` | Figure with a grid of panels |
 | `plot_trend` | Yearly dots, trend line, and a wash above the baseline |
 | `trend` | Centred moving average, with optional weights |
-| `heatmap` | `imshow` without the grid on top |
+| `heatmap` | `imshow` without the grid on top, with an optional baseline |
 | `panel_title` | Capitalised title and a line of figures |
 | `headline` | Figure title and italic subtitle |
 | `label_ends` | Label at the last point of each line, in place of a legend |
@@ -97,9 +97,18 @@ The lines stop where a value is NaN or a year is absent. To find absent years, `
 
 A NaN weight is the same as a weight of zero.
 
-## Colour map
+## Colour maps
 
 The style sets `trendpanels.crimson` as the default colour map. It is sequential: the lightness decreases in equal steps from sand to dark red. The reversed version is `trendpanels.crimson_r`.
+
+For differences from a baseline, give `heatmap` the baseline:
+
+```python
+image = tp.heatmap(ax, differences, baseline=0, limit=20)
+fig.colorbar(image, extend="both")
+```
+
+This uses `trendpanels.blue_crimson`: blue below the baseline, sand at the baseline and crimson above it. Equal differences have equal lightness on the two sides. `limit` is the difference that has the strongest colour, and its default is the largest difference in the data. Use the same `limit` to compare heat maps. If values are beyond the limit, `extend="both"` shows this on the colour bar.
 
 Matplotlib draws the grid on top of `imshow`, and a style sheet cannot change this. Use `heatmap`, or call `ax.grid(False)`. `pcolormesh`, `contourf` and `hexbin` do not have this problem.
 

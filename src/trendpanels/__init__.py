@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import font_manager
 from matplotlib.axes import Axes
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import CenteredNorm, LinearSegmentedColormap
 from matplotlib.dates import date2num
 from matplotlib.figure import Figure
 from matplotlib.image import AxesImage
@@ -59,8 +59,31 @@ _CRIMSON_MAP = LinearSegmentedColormap.from_list(
         "#3d0a16",
     ],
 )
-for _cmap in (_CRIMSON_MAP, _CRIMSON_MAP.reversed()):
+# The two sides have the same lightness at the same distance from the centre. The
+# centre is darker than PAPER, thus the baseline and NaN look different. An odd
+# number of colours gives the centre its own colour.
+_BLUE_CRIMSON_MAP = LinearSegmentedColormap.from_list(
+    "trendpanels.blue_crimson",
+    [
+        "#0c446e",
+        "#145c92",
+        "#2b75b0",
+        "#5f8fb8",
+        "#8ba7be",
+        "#b7c0c3",
+        "#e3d8c6",
+        "#e4b0a0",
+        "#e1877b",
+        "#da5b57",
+        "#ce1931",
+        "#a41329",
+        "#7a1022",
+    ],
+    N=257,
+)
+for _cmap in (_CRIMSON_MAP, _BLUE_CRIMSON_MAP):
     mpl.colormaps.register(_cmap, force=True)
+    mpl.colormaps.register(_cmap.reversed(), force=True)
 
 
 def trend(
@@ -192,13 +215,40 @@ def plot_trend(
     )
 
 
-def heatmap(ax: Axes, values: ArrayLike, **kwargs: Any) -> AxesImage:
+def heatmap(
+    ax: Axes,
+    values: ArrayLike,
+    *,
+    baseline: float | None = None,
+    limit: float | None = None,
+    **kwargs: Any,
+) -> AxesImage:
     """Draw ``values`` with ``imshow`` and hide the grid, which would be on top.
 
-    The keyword arguments go to ``imshow``. Give the result to ``fig.colorbar``.
+    With ``baseline``, the colours are blue below it and crimson above it, on one
+    scale. ``limit`` is the difference from the baseline that has the strongest
+    colour; the default is the largest difference. Use the same ``limit`` to
+    compare heat maps.
+
+    The other keyword arguments go to ``imshow``. Give the result to
+    ``fig.colorbar``.
     """
+    data = np.ma.masked_invalid(values)
+    if baseline is None:
+        if limit is not None:
+            raise ValueError("limit has no effect without baseline")
+    else:
+        if "norm" in kwargs:
+            raise ValueError("use baseline or norm, not both")
+        if limit is None:
+            differences = np.abs(data.compressed() - baseline)
+            limit = float(differences.max(initial=0)) or 1.0
+        elif not limit > 0:
+            raise ValueError(f"limit must be positive, not {limit}")
+        kwargs.setdefault("cmap", _BLUE_CRIMSON_MAP.name)
+        kwargs["norm"] = CenteredNorm(baseline, limit)
     ax.grid(False)
-    return ax.imshow(np.asarray(values), **kwargs)
+    return ax.imshow(data, **kwargs)
 
 
 def panel_title(ax: Axes, title: str, stats: str | None = None) -> None:

@@ -331,3 +331,74 @@ def test_heatmap_hides_the_grid():
     assert image.get_clim() == (0, 4)
     lines = ax.get_xgridlines() + ax.get_ygridlines()
     assert not any(line.get_visible() for line in lines)
+
+
+def test_two_sided_map_has_equal_lightness_on_both_sides():
+    cmap = mpl.colormaps["trendpanels.blue_crimson"]
+    distance = np.linspace(0, 0.5, 20)
+
+    def lightness(positions):
+        # Oklab lightness.
+        rgb = cmap(positions)[:, :3]
+        linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+        to_lms = [
+            [0.4122214708, 0.5363325363, 0.0514459929],
+            [0.2119034982, 0.6806995451, 0.1073969566],
+            [0.0883024619, 0.2817188376, 0.6299787005],
+        ]
+        return np.cbrt(linear @ np.transpose(to_lms)) @ [
+            0.2104542553,
+            0.7936177850,
+            -0.0040720468,
+        ]
+
+    below, above = lightness(0.5 - distance), lightness(0.5 + distance)
+    np.testing.assert_allclose(below, above, atol=0.01)
+    assert (np.diff(above) < 0).all()
+
+
+def test_two_sided_map_has_a_centre_that_is_darker_than_the_paper():
+    centre = mpl.colormaps["trendpanels.blue_crimson"](0.5)[:3]
+    assert luminance(centre) < luminance(tp.GRID)
+
+
+def test_heatmap_puts_the_baseline_at_the_centre():
+    _, ax = plt.subplots()
+    image = tp.heatmap(ax, [[95, 100], [np.nan, 120]], baseline=100)
+    assert image.get_cmap().name == "trendpanels.blue_crimson"
+    assert image.get_clim() == (80, 120)
+    assert image.norm(np.array([100])) == 0.5
+
+
+def test_heatmap_limit_sets_the_scale():
+    _, ax = plt.subplots()
+    image = tp.heatmap(ax, [[-1, 500]], baseline=0, limit=10)
+    assert image.get_clim() == (-10, 10)
+
+
+@pytest.mark.parametrize("values", [[[3, 3]], [[np.nan, np.nan]]])
+def test_heatmap_without_differences_keeps_the_baseline_at_the_centre(values):
+    _, ax = plt.subplots()
+    assert tp.heatmap(ax, values, baseline=3).norm(np.array([3])) == 0.5
+
+
+def test_heatmap_ignores_masked_values():
+    _, ax = plt.subplots()
+    values = np.ma.masked_equal([[1, 2, -999]], -999)
+    assert tp.heatmap(ax, values).get_clim() == (1, 2)
+    assert tp.heatmap(ax, values, baseline=0).get_clim() == (-2, 2)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"limit": 5},
+        {"baseline": 0, "limit": 0},
+        {"baseline": 0, "norm": mpl.colors.Normalize()},
+        {"baseline": 0, "vmin": 1},
+    ],
+)
+def test_heatmap_rejects_options_that_conflict(options):
+    _, ax = plt.subplots()
+    with pytest.raises(ValueError):
+        tp.heatmap(ax, [[1, 2]], **options)
