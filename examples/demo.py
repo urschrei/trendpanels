@@ -26,21 +26,8 @@ YEARS = np.arange(1986, 2027)
 def main() -> None:
     rng = np.random.default_rng(15)
     plt.style.use("trendpanels.paper")
-    fig = plt.figure(figsize=(20, 12))
-    grid = fig.add_gridspec(
-        2,
-        5,
-        left=0.0348,
-        right=0.974,
-        top=0.6975,
-        bottom=0.112,
-        wspace=0.109,
-        hspace=0.349,
-    )
-    axes = grid.subplots(sharey="row", sharex=True)
-    for i, (ax, name, level) in enumerate(
-        zip(np.asarray(axes, dtype=object).flat, NAMES, LEVELS, strict=True)
-    ):
+    fig, axes = tp.panels(len(NAMES), 5, figsize=(20, 12), sharey="row")
+    for i, (ax, name, level) in enumerate(zip(axes, NAMES, LEVELS, strict=True)):
         samples = rng.integers(3, 15, YEARS.size)
         drift = 6 * np.sin(
             np.linspace(0, rng.uniform(5, 11), YEARS.size) + rng.uniform(0, 6)
@@ -54,12 +41,12 @@ def main() -> None:
         ax.set_xlim(1984, 2027)
         ax.set_ylim(*((-20, 35) if i < 5 else (-50, 21)))
         ax.set_yticks(range(-20, 31, 10) if i < 5 else range(-50, 21, 10))
-        ax.tick_params(labelbottom=True, labelleft=True)
         tp.year_axis(ax, range(1987, 2028, 4))
         tp.mark_off_scale(ax, YEARS, difference)
         mean = np.average(difference, weights=samples)
         tp.panel_title(ax, name, f"{mean:+.1f} from baseline · {samples.sum()} samples")
 
+    tp.reserve(fig, top=0.25)
     key = fig.add_axes((0.4125, 0.7655, 0.186, 0.089))
     x = np.arange(12)
     y = np.array([-14, -3, -9, 3, 0, 13, 16, 22, 11, 16, 4, 12])

@@ -3,15 +3,19 @@
 Importing the package registers the bundled fonts with Matplotlib.
 """
 
+import math
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
+from typing import Literal
 
+import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import font_manager
 from matplotlib.axes import Axes
 from matplotlib.dates import date2num
 from matplotlib.figure import Figure
+from matplotlib.layout_engine import ConstrainedLayoutEngine
 from numpy.typing import ArrayLike, NDArray
 
 PAPER = "#f4f0e5"
@@ -168,10 +172,68 @@ def panel_title(ax: Axes, title: str, stats: str | None = None) -> None:
         )
 
 
+def panels(
+    n: int,
+    ncols: int | None = None,
+    *,
+    figsize: tuple[float, float] | None = None,
+    sharex: bool | Literal["none", "all", "row", "col"] = True,
+    sharey: bool | Literal["none", "all", "row", "col"] = True,
+) -> tuple[Figure, list[Axes]]:
+    """Return a figure and ``n`` panels in rows of ``ncols``.
+
+    The figure uses constrained layout, thus ``headline`` and ``footer`` can
+    reserve their space. All panels show their tick labels.
+    """
+    if n < 1:
+        raise ValueError(f"n must be positive, not {n}")
+    if ncols is None:
+        ncols = math.ceil(math.sqrt(n))
+    nrows = math.ceil(n / ncols)
+    fig, grid = plt.subplots(
+        nrows,
+        ncols,
+        figsize=figsize or (3.2 * ncols, 2.8 * nrows + 1),
+        sharex=sharex,
+        sharey=sharey,
+        squeeze=False,
+        layout="constrained",
+    )
+    engine = fig.get_layout_engine()
+    assert isinstance(engine, ConstrainedLayoutEngine)
+    engine.set(w_pad=0.1, h_pad=0.1, rect=(0.02, 0.02, 0.96, 0.96))
+    axes = list(grid.flat)
+    for ax in axes[n:]:
+        ax.remove()
+    for ax in axes[:n]:
+        ax.tick_params(labelbottom=True, labelleft=True)
+    return fig, axes[:n]
+
+
+def reserve(fig: Figure, *, top: float = 0, bottom: float = 0) -> None:
+    """Keep the panels out of the top and bottom of the figure.
+
+    The sizes are fractions of the figure height. This has no effect without
+    constrained layout.
+    """
+    engine = fig.get_layout_engine()
+    if isinstance(engine, ConstrainedLayoutEngine):
+        left, low, width, height = engine.get()["rect"]
+        high = min(low + height, 1 - top)
+        low = max(low, bottom)
+        engine.set(rect=(left, low, width, high - low))
+
+
 def headline(
-    fig: Figure, title: str, subtitle: str | None = None, *, size: float = 35
+    fig: Figure, title: str, subtitle: str | None = None, *, size: float | None = None
 ) -> None:
-    """Centre a display title and an italic subtitle at the top of the figure."""
+    """Centre a display title and an italic subtitle at the top of the figure.
+
+    The default ``size`` is 35 points, or less if the figure is narrower than 12
+    inches. Constrained layout moves the panels below the text.
+    """
+    if size is None:
+        size = 35 * min(1, fig.get_figwidth() / 12)
     line = size / (fig.get_figheight() * 72)
     fig.text(
         0.5,
@@ -191,6 +253,7 @@ def headline(
             fontstyle="italic",
             fontsize=size * 0.486,
         )
+    reserve(fig, top=(2.1 if subtitle is None else 2.9) * line)
 
 
 def footer(
@@ -203,10 +266,14 @@ def footer(
     """Put notes at the bottom left and credits at the bottom right of the figure.
 
     ``span`` gives the left and right limits as fractions of the figure width.
+    Constrained layout moves the panels above the text.
     """
-    y = 27 / (fig.get_figheight() * 72)
-    fig.text(span[0], y, left, color=MUTED, fontfamily=TEXT, fontsize=9.6)
-    fig.text(span[1], y, right, ha="right", color=MUTED, fontfamily=TEXT, fontsize=9.6)
+    size = 9.6
+    height = fig.get_figheight() * 72
+    y = min(27 / height, 1 / 32)
+    fig.text(span[0], y, left, color=MUTED, fontfamily=TEXT, fontsize=size)
+    fig.text(span[1], y, right, ha="right", color=MUTED, fontfamily=TEXT, fontsize=size)
+    reserve(fig, bottom=y + 1.5 * size / height)
 
 
 def callout(

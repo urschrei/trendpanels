@@ -168,3 +168,31 @@ def test_mark_off_scale_formats_the_value():
     ax.set_ylim(0, 1)
     tp.mark_off_scale(ax, [1], [1.234], fmt=".2f")
     assert [t.get_text() for t in value_labels(ax)] == ["1.23"]
+
+
+def test_panels_removes_the_spare_axes():
+    fig, axes = tp.panels(5, 3)
+    assert len(axes) == len(fig.axes) == 5
+    assert fig.axes == axes
+
+
+def test_panels_rejects_an_empty_figure():
+    with pytest.raises(ValueError, match="positive"):
+        tp.panels(0)
+
+
+@pytest.mark.parametrize("subtitle", [None, "Subtitle, with a descender: gy"])
+@pytest.mark.parametrize("figsize", [(4, 4), (7, 4.5), (20, 12)])
+def test_headline_and_footer_do_not_touch_the_panels(figsize, subtitle):
+    fig, axes = tp.panels(4, 2, figsize=figsize)
+    for ax in axes:
+        tp.panel_title(ax, "Panel", "n = 40")
+    tp.headline(fig, "Title", subtitle)
+    tp.footer(fig, "Notes, with a descender: gy", "Credits")
+    fig.canvas.draw()
+    panels = [box for ax in axes if (box := ax.get_tightbbox())]
+    assert len(panels) == 4
+    for text in fig.texts:
+        box = text.get_window_extent()
+        assert fig.bbox.y0 <= box.y0 and box.y1 <= fig.bbox.y1
+        assert not any(box.overlaps(panel) for panel in panels)

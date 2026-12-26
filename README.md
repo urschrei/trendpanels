@@ -34,6 +34,19 @@ with plt.style.context("trendpanels.paper"):
     fig.savefig("chart.png")
 ```
 
+To draw small multiples, start with `panels`:
+
+```python
+fig, axes = tp.panels(len(series), 3)
+for ax, (name, values) in zip(axes, series.items()):
+    tp.plot_trend(ax, years, values)
+    tp.panel_title(ax, name)
+tp.headline(fig, "Title", "Subtitle")
+tp.footer(fig, "Notes", "Credits")
+```
+
+`headline`, `footer` and `reserve` move the panels only if the figure uses constrained layout. `panels` sets this. For other figures, use `plt.subplots(layout="constrained")`.
+
 The style and its fonts do not require `import trendpanels`; it is required by the helpers.
 
 ## Examples
@@ -46,6 +59,7 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 
 | Function | Result |
 |---|---|
+| `panels` | Figure with a grid of panels |
 | `plot_trend` | Yearly dots, trend line, and a wash where the trend is positive |
 | `trend` | Centred moving average, with optional weights |
 | `panel_title` | Capitalised title and a line of figures |
@@ -54,6 +68,7 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 | `mark_off_scale` | Arrow and value for points above or below the y-axis |
 | `year_axis` | Vertical year labels |
 | `footer` | Notes and credits |
+| `reserve` | Empty space above or below the panels |
 
 ## Dates and missing data
 
