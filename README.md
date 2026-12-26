@@ -59,6 +59,10 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 
 ![Two heat maps of eight labelled series by year. The first goes from sand to dark red. The second is blue below a baseline and crimson above it. Three absent years show the paper.](examples/heatmap.png)
 
+`uv run examples/scatter.py` draws one group of points in each panel:
+
+![Five scatter plots. Each shows one group in crimson, with the other four groups in a pale colour behind it.](examples/scatter.png)
+
 ## Helpers
 
 | Function | Result |
@@ -111,6 +115,19 @@ fig.colorbar(image, extend="both")
 This uses `trendpanels.blue_crimson`: blue below the baseline, sand at the baseline and crimson above it. Equal differences have equal lightness on the two sides. `limit` is the difference that has the strongest colour; its default is the largest difference in the data. Use the same `limit` to compare heat maps. If values are beyond the limit, `extend="both"` shows this on the colour bar.
 
 Matplotlib draws the grid **on top of** `imshow`. This is a default that cannot be overridden by style sheet. Use `heatmap`, or call `ax.grid(False)`. `pcolormesh`, `contourf` and `hexbin` do not have this problem.
+
+## Scatter plots
+
+The default dots are small and opaque. These options are better for some data:
+
+| Data | Options |
+|---|---|
+| Points that overlap | `ax.scatter(x, y, s=20, alpha=0.75, linewidths=0)` |
+| Thousands of points | `ax.hexbin(x, y, gridsize=28, mincnt=1)` |
+| Points coloured by value | `ax.scatter(x, y, c=values, s=24, edgecolor=tp.INK, linewidths=0.3)` |
+| Groups that overlap | One group in each panel, as in `examples/scatter.py` |
+
+With `alpha`, set `linewidths=0`. If not, each dot has a darker ring.
 
 ## Values
 
