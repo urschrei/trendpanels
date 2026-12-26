@@ -60,7 +60,7 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 | Function | Result |
 |---|---|
 | `panels` | Figure with a grid of panels |
-| `plot_trend` | Yearly dots, trend line, and a wash where the trend is positive |
+| `plot_trend` | Yearly dots, trend line, and a wash above the baseline |
 | `trend` | Centred moving average, with optional weights |
 | `panel_title` | Capitalised title and a line of figures |
 | `headline` | Figure title and italic subtitle |
@@ -70,6 +70,19 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 | `year_axis` | Vertical year labels |
 | `footer` | Notes and credits |
 | `reserve` | Empty space above or below the panels |
+
+## Options of `plot_trend`
+
+| Option | Default | Effect |
+|---|---|---|
+| `window` | 3 | Number of points in the moving average |
+| `smooth` | None | Values that replace the moving average |
+| `weights` | None | Weights for the dot area and the moving average |
+| `highlight` | None | Mask of the points to show in gold |
+| `baseline` | 0 | Position of the horizontal line and the edge of the wash |
+| `above` | `#ce1530` | Colour of the wash above the baseline, or None |
+| `below` | None | Colour of the wash below the baseline, or None |
+| `step` | None | Interval between points |
 
 ## Dates and missing data
 

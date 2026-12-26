@@ -247,3 +247,47 @@ def test_label_ends_without_named_lines_does_nothing():
     ax.plot([0, 1], [0, 1])
     tp.label_ends(ax)
     assert not ax.texts
+
+
+def test_window_sets_the_length_of_the_moving_average():
+    _, ax = plt.subplots()
+    y = [0, 5, 1, 8, 2, 9]
+    tp.plot_trend(ax, range(6), y, window=5)
+    np.testing.assert_allclose(trend_line(ax).get_ydata(), tp.trend(y, 5))
+
+
+def test_a_long_window_does_not_cross_a_gap():
+    _, ax = plt.subplots()
+    tp.plot_trend(ax, [0, 1, 2, 3, 10, 11, 12], [1, 1, 1, 1, 9, 9, 9], window=5)
+    line = np.asarray(trend_line(ax).get_ydata())
+    np.testing.assert_allclose(line[np.isfinite(line)], [1, 1, 1, 1, 9, 9, 9])
+
+
+def test_an_absent_year_is_the_same_as_a_nan_year():
+    y = np.array([1, 4, 2, np.nan, 7, 3, 5])
+    known = np.isfinite(y)
+    _, (left, right) = plt.subplots(1, 2)
+    tp.plot_trend(left, np.arange(7), y, window=5)
+    tp.plot_trend(right, np.arange(7)[known], y[known], window=5)
+    np.testing.assert_allclose(
+        trend_line(left).get_ydata(), trend_line(right).get_ydata()
+    )
+
+
+def test_washes_meet_at_the_baseline():
+    _, ax = plt.subplots()
+    tp.plot_trend(
+        ax, [0, 1, 2], [0, 0, 0], smooth=[95, 105, 95], baseline=100, below="#1a6fae"
+    )
+    above, below = (
+        np.concatenate([np.asarray(path.vertices) for path in wash.get_paths()])
+        for wash in ax.collections[:2]
+    )
+    assert above[:, 1].min() == pytest.approx(100)
+    assert below[:, 1].max() == pytest.approx(100)
+
+
+def test_no_wash_without_a_colour():
+    _, ax = plt.subplots()
+    tp.plot_trend(ax, [0, 1], [1, 2], above=None)
+    assert all(isinstance(c, PathCollection) for c in ax.collections)

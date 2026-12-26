@@ -69,14 +69,18 @@ def _x_values(ax: Axes, x: ArrayLike) -> NDArray[np.float64]:
     return np.asarray(ax.xaxis.convert_units(x), dtype=float)
 
 
-def _gaps(xs: NDArray[np.float64], step: float | None) -> NDArray[np.intp]:
-    """Return the index of each point that comes after one or more absent points."""
+def _gaps(xs: NDArray[np.float64], step: float | None, most: int) -> NDArray[np.intp]:
+    """Return the insertion index of each absent point, ``most`` or fewer per gap."""
     spacing = np.abs(np.diff(xs))
     if spacing.size == 0:
         return np.empty(0, dtype=np.intp)
     if step is None:
         step = float(np.median(spacing))
-    return np.flatnonzero(spacing >= 1.5 * step) + 1 if step > 0 else np.empty(0, int)
+    if not step > 0:
+        return np.empty(0, dtype=np.intp)
+    # Round half up, thus an interval of 1.5 steps is a gap.
+    absent = np.clip(np.floor(spacing / step + 0.5) - 1, 0, most).astype(np.intp)
+    return np.repeat(np.arange(1, xs.size), absent)
 
 
 def plot_trend(
@@ -88,12 +92,19 @@ def plot_trend(
     weights: ArrayLike | None = None,
     highlight: ArrayLike | None = None,
     step: float | None = None,
+    window: int = 3,
+    baseline: float = 0,
+    above: str | None = CRIMSON,
+    below: str | None = None,
 ) -> None:
-    """Draw one panel: yearly dots, the trend, and a wash where the trend is positive.
+    """Draw one panel: yearly dots, the trend, and a wash between it and the baseline.
 
-    ``smooth`` replaces the default three-point trend. ``weights`` sets the dot
-    area and weights the default trend. ``highlight`` is a boolean mask of the
-    points to show in gold.
+    ``window`` is the number of points in the moving average. ``smooth`` replaces
+    the moving average. ``weights`` sets the dot area and weights the moving
+    average. ``highlight`` is a boolean mask of the points to show in gold.
+
+    ``above`` and ``below`` are the colours of the wash on each side of
+    ``baseline``. Use None for no wash.
 
     ``x`` can contain numbers or dates, in order. The lines stop where a value is
     NaN or a point is absent. ``step`` is the interval between points, in days for
@@ -101,12 +112,13 @@ def plot_trend(
     """
     xs = _x_values(ax, x)
     ys = np.asarray(y, dtype=float)
-    absent = _gaps(xs, step)
+    # More absent points than half the window have no effect on the trend.
+    absent = _gaps(xs, step, most=max(1, window // 2))
     line_xs = np.insert(xs, absent, np.nan)
     line_ys = np.insert(ys, absent, np.nan)
     if smooth is None:
         w = np.ones_like(ys) if weights is None else np.asarray(weights, dtype=float)
-        line = trend(line_ys, weights=np.insert(w, absent, 0))
+        line = trend(line_ys, window, weights=np.insert(w, absent, 0))
         line[np.isnan(line_ys)] = np.nan
     else:
         line = np.insert(np.asarray(smooth, dtype=float), absent, np.nan)
@@ -121,18 +133,20 @@ def plot_trend(
         share = np.nan_to_num(np.asarray(weights, dtype=float))
         area = 2.0 + 12.0 * share / (share.max(initial=0) or 1)
 
-    ax.fill_between(
-        line_xs,
-        line,
-        0,
-        where=line >= 0,
-        interpolate=True,
-        color=CRIMSON,
-        alpha=WASH_ALPHA,
-        linewidth=0,
-        zorder=1,
-    )
-    ax.axhline(0, color=INK, linewidth=RULE, zorder=2)
+    for colour, where in ((above, line >= baseline), (below, line <= baseline)):
+        if colour is not None:
+            ax.fill_between(
+                line_xs,
+                line,
+                baseline,
+                where=where,
+                interpolate=True,
+                color=colour,
+                alpha=WASH_ALPHA,
+                linewidth=0,
+                zorder=1,
+            )
+    ax.axhline(baseline, color=INK, linewidth=RULE, zorder=2)
     ax.plot(line_xs, line_ys, color=MUTED, alpha=0.6, linewidth=HAIRLINE, zorder=2.5)
     ax.plot(line_xs, line, color=INK, linewidth=TREND, zorder=3)
     ax.scatter(
