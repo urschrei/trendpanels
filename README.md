@@ -51,7 +51,7 @@ The style and its fonts do not require `import trendpanels`; it is required by t
 | `panel_title` | Capitalised title and a line of figures |
 | `headline` | Figure title and italic subtitle |
 | `callout` | Label with a leader line |
-| `mark_below` | Arrow and value for points below the axis |
+| `mark_off_scale` | Arrow and value for points above or below the y-axis |
 | `year_axis` | Vertical year labels |
 | `footer` | Notes and credits |
 

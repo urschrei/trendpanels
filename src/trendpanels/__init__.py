@@ -250,33 +250,44 @@ def callout(
     )
 
 
-def mark_below(ax: Axes, x: ArrayLike, y: ArrayLike) -> None:
-    """Mark each point that is below the y-axis with an arrow and its value."""
-    floor = min(ax.get_ylim())
+def mark_off_scale(ax: Axes, x: ArrayLike, y: ArrayLike, *, fmt: str = ".0f") -> None:
+    """Mark each point that is off the y-axis with an arrow and its value.
+
+    Set the y-limits first. ``fmt`` is the format specification of the value.
+    """
+    bottom, top = ax.get_ylim()
+    low, high = sorted((bottom, top))
     for xi, yi in zip(_x_values(ax, x), np.asarray(y, float), strict=True):
-        if yi < floor:
-            ax.annotate(
-                "",
-                (xi, floor),
-                xytext=(0, 15),
-                textcoords="offset points",
-                arrowprops={
-                    "arrowstyle": "-|>,head_width=0.13,head_length=0.26",
-                    "color": INK,
-                    "linewidth": RULE,
-                    "shrinkA": 0,
-                    "shrinkB": 0,
-                },
-                zorder=6,
-            )
-            ax.annotate(
-                f"{yi:.0f}",
-                (xi, floor),
-                xytext=(3, 3),
-                textcoords="offset points",
-                fontsize=7,
-                zorder=6,
-            )
+        if yi < low:
+            edge = low
+        elif yi > high:
+            edge = high
+        else:
+            continue
+        inward = 1 if edge == bottom else -1
+        ax.annotate(
+            "",
+            (xi, edge),
+            xytext=(0, 15 * inward),
+            textcoords="offset points",
+            arrowprops={
+                "arrowstyle": "-|>,head_width=0.13,head_length=0.26",
+                "color": INK,
+                "linewidth": RULE,
+                "shrinkA": 0,
+                "shrinkB": 0,
+            },
+            zorder=6,
+        )
+        ax.annotate(
+            format(yi, fmt),
+            (xi, edge),
+            xytext=(3, 3 * inward),
+            textcoords="offset points",
+            va="baseline" if inward == 1 else "top",
+            fontsize=7,
+            zorder=6,
+        )
 
 
 def year_axis(ax: Axes, years: Sequence[int]) -> None:

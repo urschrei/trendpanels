@@ -56,7 +56,7 @@ def main() -> None:
         ax.set_yticks(range(-20, 31, 10) if i < 5 else range(-50, 21, 10))
         ax.tick_params(labelbottom=True, labelleft=True)
         tp.year_axis(ax, range(1987, 2028, 4))
-        tp.mark_below(ax, YEARS, difference)
+        tp.mark_off_scale(ax, YEARS, difference)
         mean = np.average(difference, weights=samples)
         tp.panel_title(ax, name, f"{mean:+.1f} from baseline · {samples.sum()} samples")
 

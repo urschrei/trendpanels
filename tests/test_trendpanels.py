@@ -139,8 +139,32 @@ def test_weights_of_zero_draw_the_smallest_dots():
     np.testing.assert_allclose(dots.get_sizes(), 2)
 
 
-def test_mark_below_labels_only_points_off_the_scale():
+def value_labels(ax):
+    return [t for t in ax.texts if t.get_text()]
+
+
+def test_mark_off_scale_labels_only_points_off_the_scale():
     _, ax = plt.subplots()
     ax.set_ylim(-50, 20)
-    tp.mark_below(ax, [1, 2, 3], [-66, -50, 5])
-    assert [t.get_text() for t in ax.texts if t.get_text()] == ["-66"]
+    tp.mark_off_scale(ax, [1, 2, 3, 4, 5], [-66, -50, 5, 20, 31])
+    labels = value_labels(ax)
+    assert [t.get_text() for t in labels] == ["-66", "31"]
+    assert [t.xy[1] for t in labels] == [-50, 20]
+
+
+@pytest.mark.parametrize("limits", [(-50, 20), (20, -50)])
+def test_mark_off_scale_puts_the_labels_in_the_axes(limits):
+    fig, ax = plt.subplots()
+    ax.set(xlim=(0, 3), ylim=limits)
+    tp.mark_off_scale(ax, [1, 2], [-66, 31])
+    fig.canvas.draw()
+    for label in value_labels(ax):
+        box = label.get_window_extent()
+        assert ax.bbox.y0 <= box.y0 and box.y1 <= ax.bbox.y1
+
+
+def test_mark_off_scale_formats_the_value():
+    _, ax = plt.subplots()
+    ax.set_ylim(0, 1)
+    tp.mark_off_scale(ax, [1], [1.234], fmt=".2f")
+    assert [t.get_text() for t in value_labels(ax)] == ["1.23"]
