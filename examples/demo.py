@@ -19,6 +19,7 @@ NAMES = [
     "Iota",
     "Kappa",
 ]
+LETTERS = "αβγδεζηθικ"
 LEVELS = [14, 6, 4, 2, 1, -2, -6, -7, -11, -22]
 YEARS = np.arange(1986, 2027)
 
@@ -45,6 +46,8 @@ def main() -> None:
         tp.mark_off_scale(ax, YEARS, difference)
         mean = np.average(difference, weights=samples)
         tp.panel_title(ax, name, f"{mean:+.1f} from baseline · {samples.sum()} samples")
+        # Cinzel has no Greek letters, and panel_title would capitalise them.
+        ax.set_title(f"{name.upper()} {LETTERS[i]}", fontfamily=[tp.DISPLAY, tp.TEXT])
 
     tp.reserve(fig, top=0.25)
     key = fig.add_axes((0.4125, 0.7655, 0.186, 0.089))
