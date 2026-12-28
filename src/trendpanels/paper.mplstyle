@@ -3,7 +3,7 @@
 
 figure.figsize: 7, 4.5
 figure.dpi: 100
-savefig.dpi: 200
+savefig.dpi: 300
 figure.facecolor: f4f0e5
 axes.facecolor: f4f0e5
 savefig.facecolor: f4f0e5
